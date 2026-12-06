@@ -7,8 +7,6 @@ configuration:
   readIdleTimeout: 60s # HTTP/2 client idle time before sending a health-check ping; 0s disables it
   pingTimeout: 15s # HTTP/2 health-check ping response timeout; 0s uses the transport default
   smfName: SMF # the name of this SMF
-  # Set the same NF Set ID and share the SM context MongoDB across the SMFs in the set.
-  # nfSetId: setha.smfset.5gc.mnc093.mcc208
 
   # Service-based interface information
   sbi:
