@@ -1,0 +1,7 @@
+SBI endpoint is {{ .Release.Name }}-smf.{{ .Release.Namespace }}.svc.
+Expect one Ready SMF and one Standby. Observe the pair with:
+
+  kubectl -n {{ .Release.Namespace }} get pods -l app.kubernetes.io/instance={{ .Release.Name }} -o wide
+  kubectl -n {{ .Release.Namespace }} get lease smf-set-{{ .Values.smfSetId | lower | sha256sum }}
+
+Use an SSET-capable PFCP peer that allows both reserved N4 addresses.

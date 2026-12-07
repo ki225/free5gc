@@ -1,0 +1,24 @@
+# Image built from ki225/smf with Kubernetes Lease support.
+image: ""
+
+# Supply the existing SMF and UE routing configs with --set-file.
+# Quote S-NSSAI SD and PLMN codes in the SMF YAML to preserve leading zeros.
+smfConfig: ""
+ueRoutingConfig: ""
+nrfUri: ""
+smfSetId: ""
+
+mongo:
+  # The Secret must contain a key named uri.
+  secretName: ""
+  database: free5gc
+
+n4:
+  # A Multus attachment in this namespace with static IPAM and the ips capability.
+  attachment: n4network
+  # Reserve two unused addresses on the same N4 network, including their prefix.
+  a: ""
+  b: ""
+  upfAddress: ""
+  # Name of the UPF in the supplied SMF config.
+  upfNode: UPF

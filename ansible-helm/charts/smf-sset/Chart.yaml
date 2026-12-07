@@ -1,0 +1,5 @@
+apiVersion: v2
+name: smf-sset
+description: Active–backup SMF pair with one SBI Service and stable N4 endpoints
+type: application
+version: 0.1.0
