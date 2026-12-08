@@ -2,7 +2,6 @@
 image: ""
 
 # Supply the existing SMF and UE routing configs with --set-file.
-# Quote S-NSSAI SD and PLMN codes in the SMF YAML to preserve leading zeros.
 smfConfig: ""
 ueRoutingConfig: ""
 nrfUri: ""

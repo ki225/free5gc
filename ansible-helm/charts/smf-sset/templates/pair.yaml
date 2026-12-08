@@ -4,7 +4,10 @@
 {{- $nrf := required "nrfUri is required" .Values.nrfUri -}}
 {{- $mongoSecret := required "mongo.secretName is required" .Values.mongo.secretName -}}
 {{- $routing := required "supply `--set-file ueRoutingConfig=...`" .Values.ueRoutingConfig -}}
-{{- $config := required "supply `--set-file smfConfig=...`" .Values.smfConfig | fromYaml -}}
+{{- $rawConfig := required "supply `--set-file smfConfig=...`" .Values.smfConfig -}}
+{{- /* Preserve leading zeros in plain SD and PLMN codes before YAML parsing. */ -}}
+{{- $codePattern := `(?m)^([ \t]*(?:-[ \t]+)?(?:sd|mcc|mnc):[ \t]+)([0-9A-Fa-f]+)([ \t]+#[^\r\n]*|[ \t]*)(\r?)$` -}}
+{{- $config := regexReplaceAll $codePattern $rawConfig "${1}!!str ${2}${3}${4}" | fromYaml -}}
 {{- $cfg := required "smfConfig must contain configuration" $config.configuration -}}
 {{- $sbi := required "smfConfig must contain configuration.sbi" $cfg.sbi -}}
 {{- if ne $sbi.scheme "http" -}}
@@ -15,16 +18,6 @@
 {{- $upf := required "n4.upfNode must name a node in configuration.userplaneInformation.upNodes" (get $nodes .Values.n4.upfNode) -}}
 {{- if ne $upf.type "UPF" -}}
 {{- fail "n4.upfNode must name an UPF" -}}
-{{- end -}}
-{{- range concat (default (list) $cfg.snssaiInfos) (default (list) $upf.sNssaiUpfInfos) -}}
-{{- if and (hasKey .sNssai "sd") (not (kindIs "string" .sNssai.sd)) -}}
-{{- fail "quote the S-NSSAI sd values in smfConfig to preserve their digits" -}}
-{{- end -}}
-{{- end -}}
-{{- range $cfg.plmnList -}}
-{{- if not (and (kindIs "string" .mcc) (kindIs "string" .mnc)) -}}
-{{- fail "quote the PLMN mcc and mnc values in smfConfig to preserve their digits" -}}
-{{- end -}}
 {{- end -}}
 {{- $v4 := `((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])\.){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])` -}}
 {{- $n4 := .Values.n4 -}}
