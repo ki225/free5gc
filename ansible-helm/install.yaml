@@ -163,7 +163,7 @@
   become: yes
 
   vars:
-    helm_dir: "/home/{{ ansible_user }}/free5gc-helm"
+    helm_dir: "/home/{{ ansible_user }}/free5gc-helm-ki225"
 
   tasks:
     - name: Install git
@@ -175,18 +175,16 @@
     - name: Clone repo
       become: no
       git:
-        repo: https://github.com/free5gc/free5gc-helm.git
+        repo: https://github.com/ki225/free5gc-helm.git
         dest: "{{ helm_dir }}"
-        version: main
+        version: 74d451643e06997c3f7a064132dc8763b1637f20
 
 - name: Setup mongodb
   hosts: all
   become: yes
 
   vars:
-    helm_dir: "/home/{{ ansible_user }}/free5gc-helm"
     mongodb_dir: "/home/{{ ansible_user }}/mongodb"
-    work_node_: "{{ work_node}}"
 
   tasks:
     - name: Ensure mongo storage dir exists
@@ -197,27 +195,38 @@
         group: "{{ ansible_user }}"
         mode: '0755'
 
-    - name: Replace mongo path
-      become: no
-      replace:
-        path: "{{ helm_dir }}/charts/free5gc/charts/mongodb-15.6.0/values.yaml"
-        regexp: 'path: /home/free5gc/mongo'
-        replace: 'path: {{ mongodb_dir }}'
-
-    - name: Replace node name
-      become: no
-      replace:
-        path: "{{ helm_dir }}/charts/free5gc/charts/mongodb-15.6.0/values.yaml"
-        regexp: '- free5gc'
-        replace: '- {{ work_node_ }}'
-
 - name: Deploy free5GC full stack
   hosts: k8s
   become: yes
 
   vars:
     ns: free5gc
-    helm_dir: "/home/{{ ansible_user }}/free5gc-helm"
+    helm_dir: "/home/{{ ansible_user }}/free5gc-helm-ki225"
+    existing_mongo_pv: "{{ (mongo_pv.stdout | default('{}', true) | from_json).spec | default({}) }}"
+    mongo_node_affinity:
+      required:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: In
+                values: ["{{ work_node }}"]
+    default_helm_values:
+      mongodb:
+        extraDeploy:
+          - apiVersion: v1
+            kind: PersistentVolume
+            metadata:
+              name: free5gc-pv-mongo
+              labels:
+                project: free5gc
+            spec:
+              capacity:
+                storage: 8Gi
+              accessModes: [ReadWriteOnce]
+              persistentVolumeReclaimPolicy: Retain
+              storageClassName: microk8s-hostpath
+              local: "{{ existing_mongo_pv.local | default({'path': '/home/' ~ ansible_user ~ '/mongodb'}) }}"
+              nodeAffinity: "{{ existing_mongo_pv.nodeAffinity | default(mongo_node_affinity) }}"
 
   tasks:
     - name: Ensure namespace
@@ -228,12 +237,20 @@
       failed_when: ns_result.rc != 0 and "AlreadyExists" not in ns_result.stderr
       changed_when: "'AlreadyExists' not in ns_result.stderr"
 
+    - name: Read existing MongoDB volume
+      command: kubectl get pv free5gc-pv-mongo --ignore-not-found -o json
+      environment:
+        KUBECONFIG: /var/snap/microk8s/current/credentials/client.config
+      register: mongo_pv
+      changed_when: false
+
     - name: Install free5gc
-      command: helm upgrade --install free5gc-helm ./free5gc -n {{ ns }}
+      command: helm upgrade --install free5gc-helm ./free5gc -n {{ ns }} -f -
       environment:
         KUBECONFIG: /var/snap/microk8s/current/credentials/client.config
       args:
         chdir: "{{ helm_dir }}/charts"
+        stdin: "{{ default_helm_values | combine(free5gc_helm_values | default({}), recursive=true) | to_json }}"
 
     - name: Install ueransim
       command: helm upgrade --install ueransim ./ueransim -n {{ ns }}

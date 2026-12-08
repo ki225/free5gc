@@ -12,4 +12,4 @@ if ! command -v ansible >/dev/null 2>&1; then
 fi
 
 read -p "Enter SSH user: " USER
-ansible-playbook -i $ANSIBLE_PATH/inventory.ini $ANSIBLE_PATH/install.yaml -u "$USER" --ask-pass --ask-become-pass
+ansible-playbook -i $ANSIBLE_PATH/inventory.ini $ANSIBLE_PATH/install.yaml -u "$USER" --ask-pass --ask-become-pass "$@"
